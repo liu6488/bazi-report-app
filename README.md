@@ -72,3 +72,24 @@ Stop-Process -Id <查到的PID>
 白话报告包含：四柱表（天干十神、地支五行、藏干）、一句话看懂、财运 / 事业 / 工作地点 / 感情四维解读（各带命理依据）、今年运势、五行计数与喜用忌用、大运一览（八步）、神煞一览。
 
 命盘计算核心来自 `lunar-typescript`（MIT License，见 `engine/vendor/lunar-typescript/LICENSE`）。
+
+## 部署到 GitHub Pages
+
+线上地址：**https://liu6488.github.io/bazi-report-app/**（仓库 `git@github.com:liu6488/bazi-report-app.git`，Pages 源为 `main` 分支根目录）。
+
+GitHub Pages 只托管静态文件，不运行 `server.mjs`。因此仓库根目录的 `index.html` 是静态版入口：
+
+- 计算在浏览器里完成：`pages-entry.mjs` 复用同一套排盘 / 白话 / 报告模块，`pages-bundle.js` 由 esbuild 打成单文件（含历法库），农历转换直接调用 `Lunar.fromYmd()`，与服务端 `lunar.mjs` 口径一致。
+- `public/app.js` 自动判断环境：有 `window.Zhiming` 就本地计算（Pages），否则请求 `/api/report`（本地服务）。
+- 报告不落盘到服务器：页面上的「打开完整报告 / 下载 .md」在静态版是浏览器 Blob URL，复制全文照常可用。
+- 本地开发版不受影响：`npm start` 仍走 `http://localhost:3788` 的服务端计算与 `outputs/` 落盘。
+
+**改了页面结构（`public/index.html`）或前端样式后，必须重新生成静态入口并推送：**
+
+```bash
+npm install
+npm run build:pages
+git add index.html pages-bundle.js public/ && git commit -m "update pages" && git push
+```
+
+`build-pages.mjs` 从 `public/index.html` 同步页面结构、只替换资源路径，因此页面结构以 `public/index.html` 为唯一来源。`.gitignore` 已排除 `outputs/`（含个人报告）与 `node_modules/`，不会推到公开仓库。
