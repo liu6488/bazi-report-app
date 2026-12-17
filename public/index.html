@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>知命 · 命理白话解读</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app" v-cloak>
+
+  <!-- 表单阶段 -->
+  <main class="stage" v-show="stage === 'form'">
+    <header class="topbar">
+      <span class="topbar-name">知命</span>
+      <span class="topbar-note">仅在本机运行</span>
+    </header>
+
+    <section class="hero">
+      <h1>知命，<br>而不困于命。</h1>
+      <p class="hero-sub">填入出生时间与地点，生成一份看得懂的白话命理。</p>
+    </section>
+
+    <form class="form" @submit.prevent="submit" novalidate>
+      <div class="field">
+        <label for="f-name">怎么称呼你</label>
+        <input id="f-name" v-model.trim="form.name" type="text" placeholder="例如：阿畅" maxlength="20" autocomplete="off">
+        <p class="field-err" v-if="errors.name" role="alert">{{ errors.name }}</p>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label id="lb-gender">性别</label>
+          <div class="seg" role="group" aria-labelledby="lb-gender" :style="{ '--seg': form.gender === '女' ? 1 : 0 }">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" :class="{ active: form.gender === '男' }" :aria-pressed="form.gender === '男'" @click="form.gender = '男'">男</button>
+            <button type="button" :class="{ active: form.gender === '女' }" :aria-pressed="form.gender === '女'" @click="form.gender = '女'">女</button>
+          </div>
+        </div>
+        <div class="field">
+          <label id="lb-cal">历法</label>
+          <div class="seg" role="group" aria-labelledby="lb-cal" :style="{ '--seg': form.calendarType === 'lunar' ? 1 : 0 }">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" :class="{ active: form.calendarType === 'solar' }" :aria-pressed="form.calendarType === 'solar'" @click="form.calendarType = 'solar'">阳历</button>
+            <button type="button" :class="{ active: form.calendarType === 'lunar' }" :aria-pressed="form.calendarType === 'lunar'" @click="form.calendarType = 'lunar'">农历</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>{{ form.calendarType === 'solar' ? '公历出生日期' : '农历出生日期' }}</label>
+        <div class="triple">
+          <input v-model="form.year" type="number" inputmode="numeric" placeholder="年" min="1900" max="2100" aria-label="出生年份">
+          <input v-model="form.month" type="number" inputmode="numeric" placeholder="月" min="1" max="12" aria-label="出生月份">
+          <input v-model="form.day" type="number" inputmode="numeric" placeholder="日" min="1" max="31" aria-label="出生日期">
+        </div>
+        <p class="field-err" v-if="errors.date" role="alert">{{ errors.date }}</p>
+      </div>
+
+      <div class="field">
+        <label>出生时刻</label>
+        <div class="triple time">
+          <input v-model="form.hour" type="number" inputmode="numeric" placeholder="时" min="0" max="23" aria-label="出生小时，0 到 23">
+          <span class="colon" aria-hidden="true">:</span>
+          <input v-model="form.minute" type="number" inputmode="numeric" placeholder="分" min="0" max="59" aria-label="出生分钟，0 到 59">
+        </div>
+        <p class="field-hint" :class="{ late: String(form.hour) === '23' }">{{ shichenText }}</p>
+        <p class="field-err" v-if="errors.time" role="alert">{{ errors.time }}</p>
+      </div>
+
+      <div class="field">
+        <label for="f-place">出生地</label>
+        <input id="f-place" v-model.trim="form.birthplace" type="text" placeholder="省市区或经度，如 河北省保定市涞水县" autocomplete="off">
+        <p class="field-hint">全国省市区均可，只用于真太阳时校正；没收录的地方可直接填经度数字。</p>
+        <p class="field-err" v-if="errors.birthplace" role="alert">{{ errors.birthplace }}</p>
+      </div>
+
+      <div class="field">
+        <label for="f-city">现居城市</label>
+        <input id="f-city" v-model.trim="form.currentCity" type="text" placeholder="选填，例如：北京" autocomplete="off">
+      </div>
+
+      <p class="form-alert" v-if="formError" role="alert">{{ formError }}</p>
+
+      <button class="cta" type="submit" :disabled="loading">{{ loading ? '正在解读' : '开始解读' }}</button>
+    </form>
+  </main>
+
+  <!-- 加载阶段：纯 CSS 几何动效，只动画 transform / opacity -->
+  <div class="loader" v-if="stage === 'loading'" role="status" aria-live="polite">
+    <div class="loader-inner">
+      <div class="orbit" aria-hidden="true">
+        <i class="ring ring-1"></i>
+        <i class="ring ring-2"></i>
+        <i class="ring ring-3"></i>
+        <i class="ticks"></i>
+        <i class="core">命</i>
+        <i class="scan"></i>
+      </div>
+
+      <p class="loader-title">正在解读</p>
+      <p class="loader-sub">按出生信息一步步推算，几秒钟就好</p>
+      <ol class="phases">
+        <li v-for="(p, i) in phases" :key="i" :class="{ on: i <= phase, now: i === phase }">{{ p }}</li>
+      </ol>
+      <div class="progress" aria-hidden="true"><i :style="{ transform: 'scaleX(' + progress + ')' }"></i></div>
+    </div>
+  </div>
+
+  <!-- 结果阶段 -->
+  <main class="stage result" v-if="stage === 'result' && report">
+    <header class="topbar">
+      <span class="topbar-name">知命</span>
+      <button class="topbar-btn" type="button" @click="back">重新解读</button>
+    </header>
+
+    <div class="result-head reveal" style="--i:0">
+      <h1 class="result-name">{{ report.name }}</h1>
+      <p class="result-meta">{{ report.gender }} · {{ report.solarDate }} · {{ report.birthplace }}<template v-if="report.currentCity"> · {{ report.currentCity }}</template></p>
+      <p class="result-note" v-if="report.placeNote">{{ report.placeNote }}</p>
+    </div>
+
+    <section class="reveal pillars" style="--i:1" aria-label="四柱">
+      <div class="pillar" v-for="(label, i) in pillarLabels" :key="label" :class="{ day: i === 2 }">
+        <span class="pillar-label">{{ label }}</span>
+        <span class="pillar-gan">{{ gan(i) }}</span>
+        <span class="pillar-zhi">{{ zhi(i) }}</span>
+      </div>
+    </section>
+
+    <section class="reveal panel summary-panel" style="--i:2">
+      <h2>一句话看懂</h2>
+      <p class="summary-text">{{ report.plain.summary.text }}</p>
+    </section>
+
+    <section class="reveal panel dim-panel" v-for="(d, di) in report.plain.dims" :key="d.key" :style="{ '--i': 3 + di }">
+      <p class="dim-label">{{ d.title }}</p>
+      <h3 class="dim-head">{{ d.headline }}</h3>
+      <p class="dim-lead">{{ d.lead }}</p>
+      <p class="panel-text" v-for="(para, pi) in d.paragraphs" :key="pi">{{ para }}</p>
+      <details class="basis">
+        <summary>命理依据</summary>
+        <p>{{ d.basis }}</p>
+      </details>
+    </section>
+
+    <section class="reveal panel" style="--i:7">
+      <h2>今年运势</h2>
+      <p class="year-signal"><span class="badge" :class="level(report.plain.year.signal)">{{ report.plain.year.signal }}</span>{{ report.plain.year.title }}<span class="year-dayun" v-if="report.plain.year.dayun"> · {{ report.plain.year.dayun }}</span></p>
+      <p class="panel-text" v-for="(para, pi) in report.plain.year.paragraphs" :key="pi">{{ para }}</p>
+    </section>
+
+    <section class="reveal panel" style="--i:8">
+      <h2>五行与喜忌</h2>
+      <div class="wx-list">
+        <div class="wx-item" v-for="w in wxNames" :key="w">
+          <span class="wx-name">{{ w }}</span>
+          <div class="wx-track"><i :style="{ transform: 'scaleX(' + wxRatio(w) + ')' }"></i></div>
+          <span class="wx-count">{{ wxCount(w) }}</span>
+        </div>
+      </div>
+      <div class="xiji">
+        <div><span class="xiji-label">喜用</span><span class="chip" v-for="w in report.chart.xi" :key="'x' + w">{{ w }}</span></div>
+        <div><span class="xiji-label">忌用</span><span class="chip ghost" v-for="w in report.chart.ji" :key="'j' + w">{{ w }}</span></div>
+      </div>
+    </section>
+
+    <section class="reveal actions" style="--i:9">
+      <a class="btn primary" :href="report.htmlUrl" target="_blank" rel="noopener">打开完整报告</a>
+      <a class="btn ghost" :href="report.mdUrl" download>下载 .md</a>
+      <button class="btn ghost" type="button" @click="copyMarkdown">复制全文</button>
+    </section>
+  </main>
+
+  <transition name="toast">
+    <div class="toast" v-if="toast.show" role="status" aria-live="polite">{{ toast.msg }}</div>
+  </transition>
+
+</div>
+
+<script src="/vendor/vue.global.prod.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
