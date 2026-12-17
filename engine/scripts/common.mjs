@@ -1,5 +1,5 @@
 // 共享常量与基础算法：干支、五行、合冲刑害、五虎遁（年上起月）、五鼠遁（日上起时）。
-// 供 liuyue / huangli / lunar / hehun 等脚本复用，避免各脚本重复实现导致口径不一致。
+// 历法与干支的公共工具，供排盘核心模块复用。
 
 import { Solar, Lunar } from '../vendor/lunar-typescript/dist/index.mjs';
 

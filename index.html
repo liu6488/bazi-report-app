@@ -29,7 +29,7 @@
     <form class="form" @submit.prevent="submit" novalidate>
       <div class="field">
         <label for="f-name">怎么称呼你</label>
-        <input id="f-name" v-model.trim="form.name" type="text" placeholder="例如：阿畅" maxlength="20" autocomplete="off">
+        <input id="f-name" v-model.trim="form.name" type="text" placeholder="怎么称呼都行" maxlength="20" autocomplete="off">
         <p class="field-err" v-if="errors.name" role="alert">{{ errors.name }}</p>
       </div>
 
@@ -75,8 +75,11 @@
 
       <div class="field">
         <label for="f-place">出生地</label>
-        <input id="f-place" v-model.trim="form.birthplace" type="text" placeholder="省市区或经度，如 河北省保定市涞水县" autocomplete="off">
-        <p class="field-hint">全国省市区均可，只用于真太阳时校正；没收录的地方可直接填经度数字。</p>
+        <input id="f-place" v-model.trim="form.birthplace" type="text" placeholder="省市区或经度，如 广东省深圳市" autocomplete="off">
+        <div class="quick-row">
+          <button type="button" class="quick" v-for="p in quickPlaces" :key="p" @click="pickPlace(p)">{{ p }}</button>
+        </div>
+        <p class="field-hint">只用于真太阳时校正，写到区县最准；没收录的地方直接填经度数字也行。</p>
         <p class="field-err" v-if="errors.birthplace" role="alert">{{ errors.birthplace }}</p>
       </div>
 

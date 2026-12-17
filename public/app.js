@@ -33,6 +33,11 @@ const app = createApp({
     const progress = ref(0.08);
     const pillarLabels = ['年柱', '月柱', '日柱', '时柱'];
     const wxNames = ['木', '火', '土', '金', '水'];
+    const quickPlaces = ['北京', '上海', '广东广州', '广东深圳', '浙江杭州', '四川成都', '重庆', '湖北武汉', '陕西西安', '江苏南京'];
+
+    function pickPlace(p) {
+      form.birthplace = p;
+    }
 
     const shichenText = computed(() => {
       if (form.hour === '' || form.minute === '') return '按北京时间填写，会自动换算真太阳时';
@@ -159,8 +164,8 @@ const app = createApp({
 
     return {
       stage, form, errors, formError, loading, report, toast,
-      phases, phase, progress, pillarLabels, wxNames, shichenText,
-      submit, back, gan, zhi, wxCount, wxRatio, copyMarkdown, level: sig,
+      phases, phase, progress, pillarLabels, wxNames, quickPlaces, shichenText,
+      submit, back, pickPlace, gan, zhi, wxCount, wxRatio, copyMarkdown, level: sig,
     };
   },
 });

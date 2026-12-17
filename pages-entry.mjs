@@ -28,7 +28,7 @@ function validate(body) {
   return { y, mo, da, hh, mi };
 }
 
-// 服务端通过 spawn lunar.mjs 完成农历转公历，此处直接调用同一历法库的 Lunar 类，口径一致。
+// 农历转公历直接调用历法库的 Lunar 类，与本地服务端口径一致。
 function lunarToSolar(y, mo, da) {
   const lu = Lunar.fromYmd(y, Math.abs(mo), da);
   return lu.getSolar().toYmd();

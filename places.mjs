@@ -1,4 +1,4 @@
-// 出生地解析：把「河北省保定市涞水县」「保定 涞水」「涞水县」「115.71」等写法解析成经度。
+// 出生地解析：把「广东省深圳市南山区」「深圳 南山」「南山区」「114.06」等写法解析成经度。
 // 数据为内置的全国省市县区表（约 2560 条，覆盖 34 个省级行政区），离线可用。
 
 import { DIVISIONS } from './engine/scripts/chinaDivisions.mjs';
@@ -187,7 +187,7 @@ export function resolvePlace(rawInput) {
 
     return {
       ok: false,
-      reason: `没有在${pv.prov}找到「${pv.rest}」。可以填「省+市+县」（如 河北省保定市涞水县），或直接填经度数字（如 115.71）。`,
+      reason: `没有在${pv.prov}找到「${pv.rest}」。可以填「省+市+县」（如 广东省深圳市南山区），或只填市名，或直接填经度数字（如 114.06）。`,
     };
   }
 
@@ -196,7 +196,7 @@ export function resolvePlace(rawInput) {
   if (hits.length === 1) return ok(hits[0], 'county');
   if (hits.length > 1) return ambiguous(s, hits);
 
-  // 3) 市 + 县区 写法（如 保定市涞水县、保定涞水）
+  // 3) 市 + 县区 写法（如 深圳市南山区、深圳南山）
   for (const leader of LEADERS) {
     if (!s.startsWith(leader)) continue;
     const tail = s.slice(leader.length).replace(CITY_TAIL, '');
@@ -212,7 +212,7 @@ export function resolvePlace(rawInput) {
 
   return {
     ok: false,
-    reason: `未收录地点「${raw}」。可以填写「省+市+县」（如 河北省保定市涞水县）或「市+县」（如 保定市涞水县），也可以直接填经度数字（如 115.71）。`,
+    reason: `未收录地点「${raw}」。可以填「省+市+县」（如 广东省深圳市南山区）或「市+县」（如 深圳市南山区），也可以只填市名或经度数字（如 114.06）。`,
   };
 }
 

@@ -6,44 +6,24 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
 import { resolvePlace } from './places.mjs';
 import { buildChart } from './chart.mjs';
 import { buildPlainReading } from './plain-reading.mjs';
 import { buildMarkdown, renderReportHtml } from './report-doc.mjs';
+import { Lunar } from './engine/vendor/lunar-typescript/dist/index.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ENGINE = path.join(__dirname, 'engine');
 const OUT_DIR = path.join(__dirname, 'outputs');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT || 3788);
 
-function runScript(script, args) {
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [path.join(ENGINE, 'scripts', script), ...args], {
-      cwd: ENGINE,
-      env: { ...process.env },
-      windowsHide: true,
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (d) => { stdout += d; });
-    child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', (err) => resolve({ code: -1, stdout, stderr: stderr + String(err) }));
-    child.on('close', (code) => resolve({ code, stdout, stderr }));
-  });
-}
-
 // 农历 -> 公历日期（返回 YYYY-MM-DD）；引擎按立春分界，日期取正午为代表
-async function lunarToSolar(y, m, d, leap) {
-  const lunarArg = `${y}-${m}-${d}${leap ? ' 闰' : ''}`;
-  const r = await runScript('lunar.mjs', ['--lunar', lunarArg]);
-  if (r.code !== 0) return { ok: false, reason: `农历转换失败：${r.stderr.trim() || '日期可能不存在'}` };
-  const match = r.stdout.match(/公历：\*\*(\d{4}-\d{2}-\d{2})\*\*/);
-  if (!match) return { ok: false, reason: '农历转换未返回公历日期' };
-  return { ok: true, date: match[1] };
+function lunarToSolar(y, m, d) {
+  try {
+    return { ok: true, date: Lunar.fromYmd(y, Math.abs(m), d).getSolar().toYmd() };
+  } catch {
+    return { ok: false, reason: '农历转换失败：日期可能不存在' };
+  }
 }
 
 function safeStamp() {
@@ -87,7 +67,7 @@ async function handleReport(req, res) {
 
       let solarDate = `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
       if (calendarType === 'lunar') {
-        const conv = await lunarToSolar(y, mo, da, false);
+        const conv = lunarToSolar(y, mo, da);
         if (!conv.ok) return json(res, 400, { error: conv.reason });
         solarDate = conv.date;
       }
